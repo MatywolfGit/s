@@ -55,8 +55,8 @@ class Shuttle:
 
         if self.z <= 0:
             self.z = 0
+            self.vx = 0
             self.vy = 0
-            self.vz = 0
             self.vz = 0
 
             Net_x = 700
@@ -90,6 +90,24 @@ class Shuttle:
          self.vy *= 0.3
          self.vz = 0
 
+    #launches the shuttle depending on how long m1 is held
+    def launch_charged(self, player_x, player_y, mouse_x, mouse_y, power_percent):
+     dx = mouse_x - player_x
+     dy = mouse_y - player_y
+     dist = math.sqrt(dx**2 + dy**2)
+     if dist < 50:
+        dx = 0
+        dy = -1
+        dist = 1
+
+     min_power = 5
+     max_power = 20
+     power = min_power + ((max_power - min_power) * (power_percent / 100))
+     self.vx = (dx / dist) * power
+     self.vy = (dy / dist) * power
+     self.vz = 6  + (power_percent / 15)
+     self.z = 5
+
 
     def hit(self, player_x, player_y, mouse_x, mouse_y):
         player_hitbox_x = player_x + 90
@@ -99,6 +117,27 @@ class Shuttle:
          self.launch(player_x, player_y, mouse_x, mouse_y)
          return True
         return False
+    
+
+
+    def smash(self, player_x, player_y, mouse_x, mouse_y, hold_power):
+       dx = mouse_x - player_x
+       dy = mouse_y - player_y
+
+       distance = math.sqrt(dx**2+ dy**2)
+       if distance == 0:
+          return    
+       
+       power = 22 + (hold_power / 100) * 10
+
+       self.vx = (dx / distance) * power
+       self.vy = (dy / distance) * power
+
+       self.z = max(self.z, 40)
+
+       self.vz = -2 - (hold_power / 100) * 10
+
+       
 
     # Shadow on shuttle
 
@@ -114,12 +153,20 @@ class Shuttle:
             (0, 0, size * 2, size)
         )
 
-        screen.blit(shadow, (self.x - size, self.y - size // 2))
+        screen.blit(shadow, (self.x - size, self.y - size // 4))
 
     # Draw the shuttle on the screen
 
     def draw(self, screen):
-
+        if abs(self.vz) > 6:
+         pygame.draw.line(screen,
+        (255,255,255),
+        (self.x, self.y-self.z),
+        (self.x-self.vx*2,
+         self.y-self.z-self.vy*2),
+        2
+    )
+         
         self.draw_shadow(screen)
 
         angle = math.degrees(math.atan2(-self.vy, self.vx))
@@ -129,3 +176,4 @@ class Shuttle:
         rect = rotated.get_rect(center=(self.x, self.y - self.z))
 
         screen.blit(rotated, rect)
+        

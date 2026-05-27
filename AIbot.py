@@ -42,7 +42,7 @@ class Bot:
         self.min_x = 528
         self.max_x = 870
         self.min_y = 100
-        self.max_y = 212  # net barrier y
+        self.max_y = 212  
 
         # AI variables
         self.target_x = self.x
@@ -65,7 +65,7 @@ class Bot:
                 # tint red — only visible pixels
                 tinted = frame.copy()
                 red_surface = pygame.Surface(frame.get_size(), pygame.SRCALPHA)
-                red_surface.fill((255, 80, 80, 80))
+                red_surface.fill((255, 80, 80, 140))
                 tinted.blit(red_surface, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
                 frames.append(tinted)
         return frames
@@ -87,28 +87,21 @@ class Bot:
 
     def update(self, shuttle, player):
         moving = False
+        if shuttle.vy < 0:
+            pred_x, pred_y = self.predict_landing(shuttle)
+            self.target_x = (shuttle.x * 0.6) + (pred_x *0.4)
+            self.target_y = (shuttle.y *0.6) + (pred_y *0.4)
 
-        # always chase shuttle if it's coming toward bot's side
-        if shuttle.vy < 0 or shuttle.vx != 0:
+        elif shuttle.vx != 0 or shuttle.vy > 0:
             self.target_x = shuttle.x
             self.target_y = shuttle.y
+            
+        # If shuttle is dead, return to center
         else:
-            # reaction timer for prediction
-            self.reaction_timer += 1
-            if self.reaction_timer >= self.reaction_delay:
-                self.reaction_timer = 0
-                if random.random() < 0.6:
-                    self.target_x, self.target_y = self.predict_landing(shuttle)
-                else:
-                    self.target_x = shuttle.x
-                    self.target_y = shuttle.y
-
-        # if shuttle is still, return to center
-        if shuttle.vx == 0 and shuttle.vy == 0:
             self.target_x = self.center_x
             self.target_y = self.center_y
 
-        # move toward target
+        self.speed = 4
         dx = self.target_x - self.x
         dy = self.target_y - self.y
         dist = math.sqrt(dx**2 + dy**2)
@@ -125,11 +118,14 @@ class Bot:
         # hit shuttle if close enough
         bot_hitbox_x = self.x + 45
         bot_hitbox_y = self.y + 40
-        if (abs(shuttle.x - bot_hitbox_x) < 60 and
-                abs(shuttle.y - bot_hitbox_y) < 80):
-            target_x = player.x + random.randint(-100, 100)
-            target_y = player.y + random.randint(-50, 50)
-            shuttle.launch(self.x, self.y, target_x, target_y)
+        if (abs(shuttle.x - bot_hitbox_x) < 70 and   
+                abs(shuttle.y - bot_hitbox_y) < 90 and
+                shuttle.z < 60 and not self.hitting and not self.jump_hitting):    
+            target_x = random.randint(370, 790)
+            target_y = random.randint(250, 650)
+            
+            shuttle.launch(shuttle.x, shuttle.y, target_x, target_y)
+            
             if not self.on_ground:
                 self.state = "jump_hit"
                 self.frames = self.jumpSmash_frames
@@ -137,7 +133,7 @@ class Bot:
                 self.counter = 0
                 self.jump_hitting = True
             else:
-                self.state = "hit"
+                self.state = "hit"  
                 self.frames = self.hit_frames
                 self.frame_index = 0
                 self.counter = 0
@@ -192,4 +188,4 @@ class Bot:
         if self.frame_index >= len(self.frames):
             self.frame_index = 0
         screen.blit(self.frames[self.frame_index], (self.x, self.y))
-        pygame.draw.rect(screen, (255, 0, 0), (self.x + 45, self.y + 40, 60, 80), 2)
+        pygame.draw.rect(screen, (255, 0, 0), (self.x + 45, self.y + 40, 60, 40), 2)

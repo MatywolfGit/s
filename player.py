@@ -69,7 +69,7 @@ class Player:
         moving = False
         
         #M1 system 
-        if pygame.mouse.get_pressed()[0] and self.on_ground and not self.hitting:
+        if pygame.mouse.get_pressed()[0] and self.on_ground and not self.hitting and not self.jump_hitting:
             self.state = "hit"
             self.frames = self.hit_frames
             self.frame_index = 0
@@ -172,8 +172,10 @@ class Player:
                 self.frame_index += 1
                 if self.frame_index >= len(self.frames):
                     self.frame_index = 0
-                    if self.hitting:
+
+                    if self.hitting or self.jump_hitting:
                         self.hitting = False
+                        self.jump_hitting = False
                         if self.jump_hitting:
                             self.jump_hitting = False
                             if self.jumping:
